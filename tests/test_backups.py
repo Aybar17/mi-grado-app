@@ -2,7 +2,6 @@
 from pathlib import Path
 import hashlib
 import io
-import json
 import tempfile
 import unittest
 import zipfile
@@ -10,7 +9,7 @@ import zipfile
 from perfiles import create_profile
 from puente_memoria import Application
 from copias import export_backup, preview_backup, restore_backup, unpack
-from gestion import management_state, save_task
+from gestion import save_task
 
 
 class BackupTests(unittest.TestCase):

@@ -1,5 +1,4 @@
 """Referencias elegidas de material: metadatos, sin leer PDFs ni consultar el campus."""
-from rutas import Path
 from urllib.parse import urlsplit,parse_qs,unquote
 import hashlib
 import re

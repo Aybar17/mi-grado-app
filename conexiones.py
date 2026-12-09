@@ -1,6 +1,5 @@
 """Conexiones sin servicios de pago: chat externo, calendario y Ollama local."""
 from datetime import datetime
-from rutas import Path
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import hashlib
@@ -64,9 +63,12 @@ def local_models():
         raise ValueError('Ollama no devolvió una lista de modelos válida.')
     models = []
     for model in value['models']:
-        name = model.get('name', '') if isinstance(model, dict) else ''
+        if not isinstance(model, dict):
+            continue
+        name, size = model.get('name', ''), model.get('size', 0)
         if (isinstance(name, str) and name and len(name) <= 160 and 'cloud' not in name.lower()
-                and model.get('size', 0) > 0 and not model.get('remote_host') and not model.get('remote_model')):
+                and isinstance(size, (int, float)) and not isinstance(size, bool) and size > 0
+                and not model.get('remote_host') and not model.get('remote_model')):
             models.append(name)
     return {'models': models, 'cost': 'Sin API de pago; usa modelos descargados en este ordenador.'}
 
@@ -81,7 +83,7 @@ def local_chat(raw):
     if raw['model'] not in local_models()['models']:
         raise ValueError('El modelo no está descargado localmente o corresponde a un servicio cloud.')
     info = ollama_request('show', {'model': raw['model']})
-    if info.get('remote_host') or info.get('remote_model') or not info.get('model_info'):
+    if not isinstance(info, dict) or info.get('remote_host') or info.get('remote_model') or not info.get('model_info'):
         raise ValueError('Este modelo no confirma ejecución local. No se hará la consulta.')
     response = ollama_request('chat', {
         'model': raw['model'], 'stream': False,
@@ -89,7 +91,8 @@ def local_chat(raw):
                       'Distingue un intento propio de ayuda. No inventes fuentes, entregas ni progreso.'},
                      {'role': 'user', 'content': raw['context'] + '\n\nPregunta: ' + raw['question']}],
         'options': {'num_predict': 1024}}, timeout=110)
-    message = response.get('message', {}).get('content')
+    reply = response.get('message') if isinstance(response, dict) else None
+    message = reply.get('content') if isinstance(reply, dict) else None
     if not isinstance(message, str) or not message.strip():
         raise ValueError('El modelo no devolvió una respuesta de texto. Prueba un modelo de conversación.')
     return {'text': message, 'model': raw['model'], 'source': 'Ollama local',

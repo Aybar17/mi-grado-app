@@ -1,5 +1,4 @@
 """Generar el panel a partir de configuración y fuentes locales explícitas."""
-from rutas import Path
 from urllib.parse import quote
 import argparse
 import base64

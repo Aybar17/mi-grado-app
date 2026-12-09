@@ -8,7 +8,7 @@ import re
 import uuid
 
 from configuracion import read_panel, subject_source
-from cuaderno_web import export_notebook, stable, text_parts, notebook_id
+from cuaderno_web import export_notebook, stable, notebook_id
 from gestion import management_state, note_path, save_task, save_schedule, write_checked, PLAN, SCHEDULE
 from memoria import atomic_json, madrid_time
 from perfiles import new_subject

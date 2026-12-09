@@ -15,12 +15,15 @@ La demo crea sus datos ficticios en `runtime/demo`. No uses tus apuntes para env
 ## Comprobar cambios
 
 ```text
-python -m unittest discover -s tests -v
+python -m pip install ruff pytest pytest-cov
+ruff check .
+python -m pytest
 python generar_panel.py --demo
-node tests/frontend.cjs
+npm ci
+npm run check
 ```
 
-Node solo se necesita para la comprobación de JavaScript. Para el ZIP Windows, consulta [Desarrollo](docs/DESARROLLO.md); se construye en Windows con los componentes de `requirements-build.txt`.
+`python -m unittest discover -s tests -v` sigue funcionando para las pruebas de la biblioteca estándar; `pytest` ejecuta esas y las nuevas. Node solo se necesita para el lint y las pruebas de JavaScript (Vitest). Para el ZIP Windows, consulta [Desarrollo](docs/DESARROLLO.md); se construye en Windows con los componentes de `requirements-build.txt`.
 
 Prueba el recorrido de tu cambio: acción visible, respuesta del servicio, archivo guardado y recuperación después de reiniciar. Incluye teclado y pantalla estrecha si modificas la interfaz. Un botón que muestra éxito no basta como evidencia de guardado.
 

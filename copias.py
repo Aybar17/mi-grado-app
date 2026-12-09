@@ -2,7 +2,6 @@
 from pathlib import PurePosixPath
 from rutas import Path
 from urllib.parse import quote
-import base64
 import copy
 import hashlib
 import io

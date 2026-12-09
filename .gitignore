@@ -51,7 +51,7 @@
 !/examples/demo/notes/projects/Proyecto de ejemplo.md
 !/.github/
 !/.github/workflows/
-!/.github/workflows/smoke.yml
+!/.github/workflows/ci.yml
 !/.github/workflows/pages.yml
 # El coordinador incorpora aquí el procedimiento del repositorio.
 !/.agents/
@@ -157,3 +157,20 @@
 !/docs/imagenes/demo.gif
 !/docs/imagenes/vista-cuaderno.png
 !/docs/imagenes/social-preview-portada.png
+
+# Herramientas de desarrollo: lint y pruebas (auditoría 9/12/2026).
+!/pyproject.toml
+!/package.json
+!/package-lock.json
+!/eslint.config.mjs
+!/vitest.config.mjs
+!/tests/test_servidor_http.py
+!/tests/test_ollama_local.py
+!/tests/test_horario_casos.py
+!/tests/js/
+!/tests/js/*.mjs
+/node_modules/
+/coverage/
+/.venv/
+/.pytest_cache/
+/.ruff_cache/

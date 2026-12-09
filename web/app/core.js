@@ -16,17 +16,25 @@
   function required(v,max) {const value=text(v,max);if(!value.trim())throw Error('Completa el nombre o el objetivo antes de guardar.');return value;}
   function uid(prefix = 'item') { return prefix + '-' + crypto.randomUUID(); }
   function date(v) { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(v) || !Number.isFinite(Date.parse(v))) throw Error('Fecha no válida.'); return v; }
-  function day(v) { if (v !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || new Date(v + 'T12:00:00Z').toISOString().slice(0,10) !== v)) throw Error('Día no válido.'); return v; }
+  function day(v) {
+    if (v === '') return v;
+    const noon = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v + 'T12:00:00Z') : NaN;
+    if (!Number.isFinite(noon) || new Date(noon).toISOString().slice(0,10) !== v) throw Error('Día no válido.');
+    return v;
+  }
   function time(v) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw Error('Hora no válida.'); return v; }
   function url(v) {
     text(v, 2000); if (!v) return '';
-    const u = new URL(v);
+    let u;
+    try { u = new URL(v); } catch { throw Error('Usa una dirección web completa, que empiece por https://.'); }
     if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password) throw Error('Usa una dirección web sin credenciales.');
     return u.href;
   }
+  function record(v) { if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('Hay un registro con un formato no válido.'); return v; }
   function list(v, max) { if (!Array.isArray(v) || v.length > max) throw Error('Lista demasiado grande o no válida.'); return v; }
   function unique(items) { const ids = items.map(x => x.id); if (new Set(ids).size !== ids.length) throw Error('Hay identificadores repetidos.'); return items; }
   function reference(value) {
+    record(value);
     let location=text(value.location||'',2000).trim();const kind=value.kind;
     if(kind==='web'){if(!location)throw Error('Indica el enlace del material.');location=url(location);}
     else if(kind==='local-file'){
@@ -62,10 +70,11 @@
     const b = {kind:raw.kind, version:5, id:id(raw.id), label:required(raw.label,120), rev:Number.isSafeInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0,transfer:null};
     if(raw.transfer!=null){const t=raw.transfer;if(t.kind!=='mi-grado-local'||t.version!==1)throw Error('El origen del traslado no es válido.');b.transfer={kind:t.kind,version:1,exchangeId:id(t.exchangeId),profileId:id(t.profileId)};if(b.transfer.profileId!==b.id)throw Error('El traslado pertenece a otro cuaderno.');}
     b.subjects = unique(list(raw.subjects,100).map(s => {
+      record(s);id(s.id);
       const legacy=raw.version===1?text(s.note,100000):'';
       const topics=raw.version===1?(legacy?[{id:'topic-legacy-'+s.id.slice(0,60),title:'Apuntes anteriores',content:legacy,filename:'',archived:false}]:[]):s.topics;
       return {id:id(s.id),name:required(s.name,120),archived:s.archived===true,checkpoint:text(s.checkpoint||'',2000),nextPractice:text(s.nextPractice||'',2000),references:unique(list(s.references||[],200).map(reference)),
-        topics:unique(list(topics,200).map(t=>({id:id(t.id),title:required(t.title,160),content:text(t.content,100000),filename:text(t.filename || '',180),archived:t.archived===true,origin:origin(t.origin)})))};
+        topics:unique(list(topics,200).map(t=>({id:id(record(t).id),title:required(t.title,160),content:text(t.content,100000),filename:text(t.filename || '',180),archived:t.archived===true,origin:origin(t.origin)})))};
     }));
     const known = new Set(b.subjects.map(s=>s.id));
     function subject(v) { if (!known.has(v)) throw Error('El registro pertenece a una asignatura desconocida.'); return v; }
@@ -76,19 +85,20 @@
     }
     function referenceIds(values,subjectId){const selected=list(values||[],200).map(id),s=b.subjects.find(s=>s.id===subjectId);if(new Set(selected).size!==selected.length||selected.some(value=>!s.references.some(r=>r.id===value)))throw Error('Las referencias seleccionadas no pertenecen a esta asignatura.');return selected;}
     function referenceSnapshot(raw,ids,subjectId){const s=b.subjects.find(s=>s.id===subjectId),snapshot=raw==null?ids.map(rid=>s.references.find(r=>r.id===rid)):unique(list(raw,200).map(reference));if(snapshot.length!==ids.length||snapshot.some(r=>!ids.includes(r.id)))throw Error('El material registrado no coincide con la selección original.');return snapshot.map(r=>({...r}));}
-    b.tasks = unique(list(raw.tasks,1000).map(t=>({id:id(t.id),subjectId:subject(t.subjectId),title:required(t.title,300),day:day(t.day),done:t.done===true,archived:t.archived===true,minutes:minutes(t.minutes),detail:text(t.detail||'',2000),...taskMetadata(t)})));
+    b.tasks = unique(list(raw.tasks,1000).map(t=>({id:id(record(t).id),subjectId:subject(t.subjectId),title:required(t.title,300),day:day(t.day),done:t.done===true,archived:t.archived===true,minutes:minutes(t.minutes),detail:text(t.detail||'',2000),...taskMetadata(t)})));
     b.schedule = unique(list(raw.schedule,500).map(s=>{
+      record(s);
       if (!Number.isInteger(s.day) || s.day < 1 || s.day > 7 || time(s.end)<=time(s.start)) throw Error('Horario no válido.');
       return {id:id(s.id),subjectId:subject(s.subjectId),day:s.day,start:s.start,end:s.end,room:text(s.room,120),kind:text(s.kind||'',120)};
     }));
     b.sessions = unique(list(raw.sessions,2000).map(s=>{
-      const row = {id:id(s.id),subjectId:subject(s.subjectId),createdAt:date(s.createdAt),source:s.source,topicIds:topicIds(s.topicIds,s.subjectId),referenceIds:referenceIds(s.referenceIds,s.subjectId)};
+      const row = {id:id(record(s).id),subjectId:subject(s.subjectId),createdAt:date(s.createdAt),source:s.source,topicIds:topicIds(s.topicIds,s.subjectId),referenceIds:referenceIds(s.referenceIds,s.subjectId)};
       if (!['user','ai-reviewed'].includes(s.source)) throw Error('Fuente no válida.');
       row.referenceSnapshot=referenceSnapshot(s.referenceSnapshot,row.referenceIds,row.subjectId);
       for (const key of fields) row[key]=text(s[key]);
       return row;
     }));
-    b.requests = unique(list(raw.requests,2000).map(r=>({id:id(r.id),subjectId:subject(r.subjectId),createdAt:date(r.createdAt),goal:required(r.goal,2000),topicIds:topicIds(r.topicIds,r.subjectId),referenceIds:referenceIds(r.referenceIds,r.subjectId),minutes:minutes(r.minutes),exercise:text(r.exercise||'',2000),checkpoint:text(r.checkpoint||'',2000)})));
+    b.requests = unique(list(raw.requests,2000).map(r=>({id:id(record(r).id),subjectId:subject(r.subjectId),createdAt:date(r.createdAt),goal:required(r.goal,2000),topicIds:topicIds(r.topicIds,r.subjectId),referenceIds:referenceIds(r.referenceIds,r.subjectId),minutes:minutes(r.minutes),exercise:text(r.exercise||'',2000),checkpoint:text(r.checkpoint||'',2000)})));
     b.requests.forEach((r,i)=>{r.referenceSnapshot=referenceSnapshot(raw.requests[i].referenceSnapshot,r.referenceIds,r.subjectId);});
     const settings = raw.settings || {};
     b.settings = {provider:['chatgpt','claude','gemini'].includes(settings.provider)?settings.provider:'chatgpt',campus:url(settings.campus || ''),vault:text(settings.vault || '',120),degree:text(settings.degree || '',120),center:text(settings.center || '',120)};
@@ -101,7 +111,12 @@
     if (JSON.stringify(b).length > MAX) throw Error('El cuaderno supera 4 MB. Exporta tus registros antes de continuar.');
     return b;
   }
-  function parse(value) { if (typeof value !== 'string' || value.length>MAX) throw Error('El archivo supera 4 MB.'); return validate(JSON.parse(value)); }
+  function parse(value) {
+    if (typeof value !== 'string' || value.length>MAX) throw Error('El archivo supera 4 MB.');
+    let raw;
+    try { raw = JSON.parse(value); } catch { throw Error('El archivo no es un JSON válido. Elige la copia descargada desde Mi grado.'); }
+    return validate(raw);
+  }
   function response(raw, b) {
     if (!raw || raw.kind !== 'mi-grado-result' || raw.version !== 1 || raw.notebookId !== b.id) throw Error('La respuesta no pertenece a este cuaderno.');
     const req = b.requests.find(r=>r.id===raw.sessionId && r.subjectId===raw.subjectId);

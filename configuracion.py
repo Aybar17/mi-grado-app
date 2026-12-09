@@ -1,6 +1,5 @@
 """Configuración portable. Las rutas relativas se resuelven junto al JSON."""
 from rutas import Path
-import argparse
 import json
 import os
 import re
