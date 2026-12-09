@@ -1,6 +1,5 @@
 """Instalación nueva, reutilización de notas y reanudación con datos ficticios."""
 from pathlib import Path
-import json
 import tempfile
 import unittest
 

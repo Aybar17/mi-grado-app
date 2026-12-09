@@ -55,13 +55,18 @@ python puente_memoria.py --config config.local.json --refresh
 ## Verificar
 
 ```text
-python -m unittest discover -s tests -v
-node tests/frontend.cjs
-node tests/web-core.cjs
+python -m pip install ruff pytest pytest-cov
+ruff check .
+python -m pytest --cov
 python generar_panel.py --demo
+npm ci
+npm run lint
+npm run coverage
 ```
 
-Las pruebas usan carpetas temporales y datos ficticios: arranque HTTP, rutas permitidas, protección de origen, guardado completo, reintento, edición manual, conflicto de petición, metadatos dañados, huellas de revisión, configuración nueva, reanudación y conectores sin servicios de pago. GitHub Actions ejecuta la batería en Windows y Ubuntu al recibir cambios.
+Las pruebas usan carpetas temporales y datos ficticios: arranque HTTP, rutas permitidas, protección de origen y DNS rebinding, límites de tamaño, guardado completo, reintento, edición manual, conflicto de petición, metadatos dañados, huellas de revisión, configuración nueva, reanudación, respuestas inesperadas de Ollama y conectores sin servicios de pago. En JavaScript, Vitest cubre la validación del cuaderno web, el plan de estudio y el guardado en IndexedDB (con `fake-indexeddb`), y vuelve a ejecutar `tests/web-core.cjs` y `tests/frontend.cjs`.
+
+`.github/workflows/ci.yml` ejecuta en cada cambio: Ruff y ESLint; pytest en Windows y Ubuntu con Python 3.11, 3.12 y 3.13; Vitest en Windows y Ubuntu. `pages.yml` publica la web solo cuando la CI de `main` termina en verde.
 
 ## Sesiones, objetivos y equipo
 

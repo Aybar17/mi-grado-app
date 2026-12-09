@@ -3,14 +3,13 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest.mock import patch
-import hashlib
 import json
 import tempfile
 import threading
 import unittest
 
 from perfiles import create_profile
-from conexiones import calendar_preview, import_calendar, save_settings, local_models, local_chat
+from conexiones import calendar_preview, import_calendar, local_models, local_chat
 from puente_memoria import Application, create_server
 
 ICS = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:entrega-ficticia-001\r\nSUMMARY:Práctica de ejemplo\r\nDTSTART;VALUE=DATE:20261020\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'

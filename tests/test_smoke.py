@@ -8,7 +8,7 @@ import tempfile
 import threading
 import unittest
 
-from configuracion import ROOT, load_config, subject_source
+from configuracion import load_config, subject_source
 from generar_panel import build
 from puente_memoria import Application, create_server
 from actualizar_panel import update

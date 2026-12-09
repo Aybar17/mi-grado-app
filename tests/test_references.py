@@ -15,7 +15,7 @@ from puente_memoria import Application
 from cuaderno_web import export_notebook
 from intercambio_web import prepare_exchange,preview_exchange,apply_exchange
 from gestion import management_state,save_reference
-from referencias import collect_references,local_materials
+from referencias import local_materials
 from copias import export_backup,preview_backup,restore_backup,unpack
 
 
